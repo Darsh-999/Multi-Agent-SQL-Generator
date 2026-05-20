@@ -2,7 +2,7 @@
 
 Ask questions about any PostgreSQL database in plain English. The system figures out which tables to query, runs safe read-only SQL, and gives you a clear answer — no SQL knowledge required.
 
-![Chat interface](screenshots/chat%20interface.PNG)
+![Chat interface](screenshots/chat%20interface.png)
 
 ---
 
