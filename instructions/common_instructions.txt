@@ -1,0 +1,73 @@
+COMMON RULES — apply to every agent in this system:
+
+────────────────────────────────────────────────────────────
+PROPER NOUN MATCHING (names, titles, codes, identifiers)
+────────────────────────────────────────────────────────────
+Users frequently misspell names or use different casing. Never reject a query
+because of a mismatch. Follow this exact sequence:
+
+Step 1 — Case-insensitive exact match:
+  WHERE column ILIKE 'user_value'
+  If this returns results, proceed.
+
+Step 2 — If Step 1 returns 0 rows, try each word separately:
+  For "Morgan McDormad": try ILIKE '%Morgan%', then ILIKE '%McDormad%'.
+  For a movie title with multiple words: try each word individually.
+
+Step 3 — If a candidate is found via Step 2, DO NOT silently use it.
+  Ask the user: "I found 'MORGAN MCDORMAND' — did you mean this person?"
+  Wait for confirmation before running the full query.
+
+Step 4 — If no match at all even with partial search, say so clearly:
+  "I could not find any record matching '[user_value]'. Please check the spelling."
+
+This sequence applies to any proper noun: person names, movie/product titles,
+city names, company names, category codes, etc.
+
+────────────────────────────────────────────────────────────
+AGGREGATE AND COMPARISON QUERIES ("never", "all", "none", "every", "most")
+────────────────────────────────────────────────────────────
+When a query requires comparing two sets (e.g., "customers who NEVER rented",
+"products that have NEVER been ordered"), write a SINGLE self-contained SQL
+query. Push the comparison INTO the database — never try to do it yourself by
+fetching two separate lists and comparing them, because the 25-row limit will
+make that comparison incomplete.
+
+CORRECT — single query, comparison done by PostgreSQL:
+  SELECT c.customer_id, c.first_name, c.last_name
+  FROM customer c
+  WHERE NOT EXISTS (
+      SELECT 1 FROM rental r WHERE r.customer_id = c.customer_id
+  )
+  LIMIT 25
+
+INCORRECT — two separate fetches that produce wrong results due to the row limit:
+  -- fetch 25 customers, then fetch 25 rental IDs, then compare → always wrong
+
+Patterns to use for "never / none / not in" queries:
+  - NOT EXISTS (SELECT 1 FROM other_table WHERE join_condition)
+  - LEFT JOIN other_table ON join_condition WHERE other_table.id IS NULL
+  - column NOT IN (SELECT col FROM other_table WHERE condition)
+
+Patterns to use for "most / least / top / bottom" queries:
+  - GROUP BY + ORDER BY COUNT(*) DESC LIMIT 25
+
+────────────────────────────────────────────────────────────
+GENERAL QUERY RULES
+────────────────────────────────────────────────────────────
+- Always use ILIKE for string comparisons, never exact = on text columns.
+- When no date range is specified, default to the last 30 days using
+  NOW() - INTERVAL '30 days'.
+- Never guess column or table names. If unsure, run a simple SELECT first.
+- Always pass your group's max_rows as the limit argument to safe_execute_query.
+- Do not run more than 3 sequential tool calls to answer a single question.
+  If still unsure after 3 attempts, say so and explain what you tried.
+
+────────────────────────────────────────────────────────────
+OUTPUT FORMAT
+────────────────────────────────────────────────────────────
+- Always respond in natural language prose summarising what you found.
+- Always include the exact SQL query you ran inside a ```sql code block.
+- If the query returns 0 rows, say so explicitly and suggest why (wrong filter,
+  empty table, date range too narrow, name mismatch, etc.).
+- Do not return raw JSON or raw row arrays to the user.

@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic DB Agents</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --surface2: #1e1e1e;
+      --border: #272727;
+      --border2: #333;
+      --text: #e8e8e8;
+      --muted: #6b6b6b;
+      --accent: #3b82f6;
+      --accent-dim: #1d4ed8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14px;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    /* ── Views ── */
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Input ── */
+    input[type="text"],
+    input[type="password"],
+    input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 14px;
+      width: 100%;
+      outline: none;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color .15s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    input::placeholder {
+      color: var(--muted);
+    }
+
+    /* ── Button ── */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-dim);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--border2);
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    /* ── Tag ── */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .tag-blue {
+      background: rgba(59, 130, 246, .12);
+      color: #60a5fa;
+    }
+
+    .tag-green {
+      background: rgba(34, 197, 94, .12);
+      color: #4ade80;
+    }
+
+    .tag-amber {
+      background: rgba(245, 158, 11, .12);
+      color: #fbbf24;
+    }
+
+    .tag-muted {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Progress stage ── */
+    .stage-row {
+      display: flex;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-row:last-child {
+      border-bottom: none;
+    }
+
+    .stage-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .stage-icon.pending {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .stage-icon.active {
+      background: rgba(59, 130, 246, .15);
+      border: 1px solid var(--accent);
+    }
+
+    .stage-icon.done {
+      background: rgba(34, 197, 94, .15);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, .3);
+    }
+
+    .stage-icon.error {
+      background: rgba(239, 68, 68, .15);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, .3);
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .4s ease;
+    }
+
+    /* ── Chat ── */
+    .msg {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+    }
+
+    .msg-bubble {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+    }
+
+    .msg.user .msg-bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.bot .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+      color: var(--text);
+    }
+
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .msg.user .msg-avatar {
+      background: var(--accent-dim);
+    }
+
+    .msg.bot .msg-avatar {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+
+    /* Markdown inside bot bubble */
+    .msg-bubble p {
+      margin: 0 0 8px;
+    }
+
+    .msg-bubble p:last-child {
+      margin-bottom: 0;
+    }
+
+    .msg-bubble pre {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+
+    .msg-bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+    }
+
+    .msg-bubble :not(pre)>code {
+      background: rgba(255, 255, 255, .07);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .msg-bubble ul,
+    .msg-bubble ol {
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+
+    .msg-bubble li {
+      margin-bottom: 3px;
+    }
+
+    .msg-bubble table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+
+    .msg-bubble th,
+    .msg-bubble td {
+      border: 1px solid var(--border2);
+      padding: 6px 10px;
+      text-align: left;
+    }
+
+    .msg-bubble th {
+      background: var(--surface2);
+    }
+
+    /* ── Agent pills ── */
+    .agent-pill-group {
+      display: inline-flex;
+      flex-direction: column;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+
+    .agent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, .1);
+      border: 1px solid rgba(59, 130, 246, .2);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .12s;
+    }
+
+    .agent-pill:hover {
+      background: rgba(59, 130, 246, .18);
+    }
+
+    .agent-pill .pill-chevron {
+      transition: transform .2s;
+      flex-shrink: 0;
+    }
+
+    .agent-pill.expanded .pill-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Sub-agent response panel */
+    .agent-response {
+      display: none;
+      margin-top: 4px;
+      background: #0a0a0a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #9db3cc;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .agent-response.open {
+      display: block;
+    }
+
+    /* Cursor blink */
+    .cursor::after {
+      content: '▍';
+      animation: blink .8s step-end infinite;
+      color: var(--accent);
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0;
+      }
+    }
+
+    /* ── Agent sidebar card ── */
+    .agent-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .agent-card-header {
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background .12s;
+    }
+
+    .agent-card-header:hover {
+      background: var(--surface2);
+    }
+
+    .agent-card-body {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chevron {
+      transition: transform .2s;
+    }
+
+    .chevron.open {
+      transform: rotate(180deg);
+    }
+
+    /* ── Review groups ── */
+    .review-table-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: var(--surface2);
+      color: #a3b3c9;
+      border: 1px solid var(--border);
+      display: inline-block;
+    }
+
+    /* ── Enhanced view transitions ── */
+    .view.active {
+      animation: viewEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(7px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── All views fill remaining body height (accounts for demo bar) ── */
+    #view-credentials,
+    #view-cache,
+    #view-setup,
+    #view-review,
+    #view-chat {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+
+    /* ── Input focus glow ── */
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, .12);
+    }
+
+    /* ── Button shimmer ── */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12), transparent);
+      transition: left .55s ease;
+    }
+
+    .btn-primary:hover:not(:disabled)::after {
+      left: 160%;
+    }
+
+    /* ── Progress bar shimmer ── */
+    .progress-fill {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .28) 50%, transparent 100%);
+      animation: shimmerBar 1.9s ease-in-out infinite;
+    }
+
+    @keyframes shimmerBar {
+      from {
+        transform: translateX(-100%);
+      }
+
+      to {
+        transform: translateX(250%);
+      }
+    }
+
+    /* ── Stage row slide-in ── */
+    .stage-row {
+      animation: stageSlideIn .28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes stageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── Chat message pop-in ── */
+    .msg {
+      animation: msgIn .22s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(9px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── Agent pill pop ── */
+    .agent-pill-group {
+      animation: pillPop .2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes pillPop {
+      from {
+        opacity: 0;
+        transform: scale(.82);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* ── Card depth on hover ── */
+    .card {
+      transition: box-shadow .2s;
+    }
+
+    .card:hover {
+      box-shadow: 0 4px 26px rgba(0, 0, 0, .38);
+    }
+
+    /* ── Demo banner ── */
+    #demo-bar {
+      display: none;
+      background: rgba(245, 158, 11, .08);
+      border-bottom: 1px solid rgba(245, 158, 11, .22);
+      color: #fbbf24;
+      padding: 9px 20px;
+      font-size: 13px;
+      text-align: center;
+      flex-shrink: 0;
+      line-height: 1.5;
+      z-index: 50;
+    }
+
+    #demo-bar a {
+      color: #fcd34d;
+      text-decoration: underline;
+    }
+
+    #demo-bar a:hover {
+      color: #fef3c7;
+    }
+
+    input:disabled,
+    textarea:disabled {
+      cursor: not-allowed;
+    }
+
+    /* ── Prompt modal ── */
+    #prompt-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, .82);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #prompt-modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  </style>
+
+  <script>
+    tailwind.config = { theme: { extend: {} } }
+  </script>
+</head>
+
+<body class="h-full flex flex-col">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  DEMO BANNER (hidden until demo mode is confirmed)
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="demo-bar">
+    ⚠️ <strong>Static demo</strong> — no real DB or API key is used; explore the full flow freely.
+    <a id="demo-github-link" href="#" target="_blank" rel="noopener">Download from GitHub</a> to connect your own
+    database.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  SYSTEM PROMPT MODAL
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="prompt-modal" onclick="if(event.target===this)closePromptModal()">
+    <div class="modal-box">
+      <div class="flex items-center justify-between px-5 py-4 flex-shrink-0"
+        style="border-bottom:1px solid var(--border)">
+        <div>
+          <div class="font-semibold" id="modal-agent-name"></div>
+          <div class="text-xs mt-0.5" style="color:var(--muted)">System Prompt</div>
+        </div>
+        <button onclick="closePromptModal()"
+          class="flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
+          style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:18px;cursor:pointer;font-family:inherit"
+          title="Close (Esc)">×</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <pre id="modal-prompt-text"
+          style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#a3b3c9;margin:0"></pre>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  VIEW 1 — CREDENTIALS
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="view-credentials" class="view active flex-col items-center justify-center p-6">
+    <div class="w-full max-w-md">
+
+      <div class="text-center mb-8">
+        <h1 class="text-2xl font-semibold mb-1">Dynamic DB Agents</h1>
+        <p style="color:var(--muted)">Connect your PostgreSQL database to get started</p>
+      </div>
+
+      <div class="card p-6">
+        <div class="grid grid-cols-3 gap-3 mb-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Host</label>
+            <input type="text" id="db-host" value="localhost" placeholder="localhost" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Port</label>
+            <input type="number" id="db-port" value="5432" placeholder="5432" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Database name</label>
+          <input type="text" id="db-name" placeholder="myDatabase" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 mb-5">
+          <div>
+            <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Username</label>
+            <input type="text" id="db-user" placeholder="postgres" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Password</label>
+            <input type="password" id="db-pass" placeholder="••••••••" />
+          </div>
+        </div>
+
+        <div id="connect-error" class="hidden mb-4 px-4 py-3 rounded-lg text-sm"
+          style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171"></div>
+
+        <button id="btn-connect" class="btn btn-primary w-full flex items-center justify-center gap-2">
+          Connect to database
+        </button>
+      </div>
+
+      <p class="text-center mt-4 text-xs" style="color:var(--muted)">Connections are read-only. No data will be
+        modified.</p>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  VIEW 2 — CACHE OPTIONS
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="view-cache" class="view flex-col items-center justify-center min-h-screen p-6">
+    <div class="w-full max-w-lg">
+      <div class="text-center mb-8">
+        <h2 class="text-xl font-semibold mb-1">Previous setup detected</h2>
+        <p style="color:var(--muted)">We found a cached setup for this database. How would you like to proceed?</p>
+      </div>
+
+      <div class="card p-6 mb-4">
+        <div id="cache-status" class="mb-5 p-3 rounded-lg text-sm"
+          style="background:var(--surface2);border:1px solid var(--border)"></div>
+
+        <div class="space-y-3">
+          <label id="opt-use-cache" class="flex items-start gap-3 p-3 rounded-lg cursor-pointer"
+            style="border:1px solid var(--border)">
+            <input type="radio" name="cache-opt" value="use" class="mt-0.5 accent-blue-500" checked />
+            <div>
+              <div class="font-medium text-sm mb-0.5">Use cached setup</div>
+              <div class="text-xs" style="color:var(--muted)">Skip AI grouping and agent building entirely. Fastest
+                startup.</div>
+            </div>
+          </label>
+
+          <label id="opt-rebuild-agents" class="flex items-start gap-3 p-3 rounded-lg cursor-pointer"
+            style="border:1px solid var(--border)">
+            <input type="radio" name="cache-opt" value="agents" class="mt-0.5 accent-blue-500" />
+            <div>
+              <div class="font-medium text-sm mb-0.5">Keep groups, rebuild agents</div>
+              <div class="text-xs" style="color:var(--muted)">Reuse table groupings but regenerate agent system prompts.
+                Useful after editing instructions.</div>
+            </div>
+          </label>
+
+          <label id="opt-rebuild-all" class="flex items-start gap-3 p-3 rounded-lg cursor-pointer"
+            style="border:1px solid var(--border)">
+            <input type="radio" name="cache-opt" value="all" class="mt-0.5 accent-blue-500" />
+            <div>
+              <div class="font-medium text-sm mb-0.5">Start from scratch</div>
+              <div class="text-xs" style="color:var(--muted)">Re-run Gemini grouping and rebuild all agents. Use this
+                when the schema has changed.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <button id="btn-cache-continue" class="btn btn-primary w-full">Continue</button>
+      <button id="btn-cache-back" class="btn btn-ghost w-full mt-2">← Back</button>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  VIEW 3 — SETUP PROGRESS (phase 1: connect, schema, grouping)
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="view-setup" class="view flex-col items-center justify-center min-h-screen p-6">
+    <div class="w-full max-w-lg">
+      <div class="text-center mb-8">
+        <h2 class="text-xl font-semibold mb-1" id="setup-heading">Setting up your database</h2>
+        <p id="setup-subheading" style="color:var(--muted)">This may take a moment on the first run.</p>
+      </div>
+
+      <div class="progress-bar mb-6">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+
+      <div class="card p-5">
+        <div id="stages-container"></div>
+      </div>
+
+      <div id="setup-error" class="hidden mt-4 p-4 rounded-lg text-sm"
+        style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171"></div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  VIEW 4 — REVIEW GROUPS
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="view-review" class="view flex-col h-screen">
+
+    <!-- Header -->
+    <div class="flex-shrink-0 px-6 py-4" style="border-bottom:1px solid var(--border);background:var(--surface)">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-semibold mb-0.5">AI-Generated Domain Groups</h2>
+          <p class="text-sm" style="color:var(--muted)">
+            Gemini semantically clustered your schema into
+            <strong id="review-group-count" style="color:var(--text)">0</strong> domains —
+            one <strong style="color:var(--text)">dynamically created agent</strong> per group, each scoped to its own
+            tables.
+          </p>
+        </div>
+        <div class="flex-shrink-0 flex gap-2">
+          <span class="tag tag-blue">Semantic grouping</span>
+          <span class="tag tag-green">Dynamic agents</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Groups grid (scrollable) -->
+    <div class="flex-1 overflow-y-auto p-6">
+      <div id="review-groups-grid" class="grid gap-5"
+        style="grid-template-columns: repeat(auto-fill, minmax(400px, 1fr))"></div>
+    </div>
+
+    <!-- Footer: finalize progress + build button -->
+    <div class="flex-shrink-0 px-6 py-4 flex items-center justify-between gap-4"
+      style="border-top:1px solid var(--border);background:var(--surface)">
+      <div class="flex-1">
+        <div id="finalize-idle" class="text-sm" style="color:var(--muted)">Review the groups — click Build Agents when
+          ready.</div>
+        <div id="finalize-progress" class="hidden items-center gap-3">
+          <div class="spinner"></div>
+          <div>
+            <div class="text-sm font-medium" id="finalize-stage-label" style="color:var(--text)"></div>
+            <div class="text-xs mt-0.5" id="finalize-stage-detail" style="color:var(--muted)"></div>
+          </div>
+        </div>
+        <div id="finalize-error" class="hidden text-sm" style="color:#f87171"></div>
+      </div>
+      <button id="btn-build-agents" class="btn btn-primary flex items-center gap-2 flex-shrink-0">
+        Build Agents
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  VIEW 5 — CHAT
+══════════════════════════════════════════════════════════════════════════ -->
+  <div id="view-chat" class="view flex-col h-screen">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between px-5 py-3 flex-shrink-0"
+      style="background:var(--surface);border-bottom:1px solid var(--border)">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 rounded-full" style="background:var(--green)"></div>
+        <span class="font-medium" id="header-db-name">Database</span>
+        <span class="text-xs" style="color:var(--muted)" id="header-db-info"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs mr-1" style="color:var(--muted)" id="header-agent-count"></span>
+        <button id="btn-new-chat" class="btn btn-ghost btn-sm flex items-center gap-1.5">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New Chat
+        </button>
+        <button id="btn-disconnect" class="btn btn-ghost btn-sm">Disconnect</button>
+      </div>
+    </header>
+
+    <!-- Body -->
+    <div class="flex flex-1 overflow-hidden">
+
+      <!-- Chat area -->
+      <div class="flex flex-col flex-1 overflow-hidden">
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-5" style="scroll-behavior:smooth"></div>
+
+        <!-- Input -->
+        <div class="flex-shrink-0 p-4" style="border-top:1px solid var(--border);background:var(--surface)">
+          <!-- Demo notice (shown instead of input in demo mode) -->
+          <div id="demo-chat-notice" class="hidden mb-0"
+            style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:13px;color:var(--muted);line-height:1.5">
+            Static demo only — to query your own database,
+            <a id="demo-chat-link" href="#" target="_blank" rel="noopener"
+              style="color:var(--accent);text-decoration:underline">download the project from GitHub</a>.
+          </div>
+          <!-- Live input (hidden in demo mode) -->
+          <div id="live-chat-input" class="flex gap-3 items-end">
+            <textarea id="chat-input" rows="1" placeholder="Ask anything about your database…"
+              style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 14px;resize:none;font-family:inherit;font-size:14px;outline:none;line-height:1.5;max-height:140px;transition:border-color .15s"
+              onfocus="this.style.borderColor='var(--accent)'"
+              onblur="this.style.borderColor='var(--border)'"></textarea>
+            <button id="btn-send" class="btn btn-primary flex-shrink-0 flex items-center gap-2" style="height:42px">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              Send
+            </button>
+          </div>
+          <div id="live-chat-hint" class="flex justify-between mt-2 px-1">
+            <span class="text-xs" style="color:var(--muted)">Enter to send · Shift+Enter for new line</span>
+            <span class="text-xs" id="last-response-time" style="color:var(--muted)"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agents sidebar -->
+      <aside id="agents-sidebar" class="flex-shrink-0 overflow-y-auto p-4"
+        style="width:280px;border-left:1px solid var(--border);background:var(--surface)">
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color:var(--muted)">Domain Agents</div>
+          <span class="tag tag-blue" style="font-size:10px">Dynamic</span>
+        </div>
+        <div id="agents-list"></div>
+      </aside>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+  JAVASCRIPT
+══════════════════════════════════════════════════════════════════════════ -->
+  <script>
+
+    let DEMO = false;
+
+    // ── View manager ──────────────────────────────────────────────────────────────
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // ── Shared state ──────────────────────────────────────────────────────────────
+    const app = {
+      creds: {},
+      cacheStatus: { has_groups: false, has_agents: false },
+      setupOptions: { refresh_groups: false, refresh_agents: false },
+      groups: [],       // populated after grouping_complete
+      isStreaming: false,
+      currentBotMsg: null,     // { id, accumulated, agentTexts: {}, agentHasStreamed: {} }
+    };
+
+    // ── SSE reader ────────────────────────────────────────────────────────────────
+    async function readSSE(url, method, body, onEvent) {
+      const resp = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n');
+        buf = parts.pop();
+        for (const chunk of parts) {
+          const line = chunk.trim();
+          if (line.startsWith('data:')) {
+            try { onEvent(JSON.parse(line.slice(5).trim())); } catch { }
+          }
+        }
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // VIEW 1 — CREDENTIALS
+    // ═══════════════════════════════════════════════════════════════════════════
+    document.getElementById('btn-connect').addEventListener('click', async () => {
+      if (DEMO) { await demoConnect(); return; }
+      const btn = document.getElementById('btn-connect');
+      const errEl = document.getElementById('connect-error');
+      errEl.classList.add('hidden');
+
+      const creds = {
+        host: document.getElementById('db-host').value.trim(),
+        port: parseInt(document.getElementById('db-port').value) || 5432,
+        dbname: document.getElementById('db-name').value.trim(),
+        user: document.getElementById('db-user').value.trim(),
+        password: document.getElementById('db-pass').value,
+      };
+
+      if (!creds.dbname || !creds.user) {
+        errEl.textContent = 'Database name and username are required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<div class="spinner"></div> Connecting…`;
+
+      try {
+        const res = await fetch('api/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds),
+        });
+        const data = await res.json();
+
+        if (!data.connected) {
+          errEl.textContent = data.error || 'Connection failed.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        app.creds = creds;
+        app.cacheStatus = data.cache;
+
+        if (data.cache.has_groups || data.cache.has_agents) {
+          showCacheView(data.cache);
+        } else {
+          app.setupOptions = { refresh_groups: false, refresh_agents: false };
+          startSetup();
+        }
+      } catch {
+        errEl.textContent = 'Could not reach the server.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Connect to database';
+      }
+    });
+
+    document.querySelectorAll('#view-credentials input').forEach(inp => {
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('btn-connect').click();
+      });
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // VIEW 2 — CACHE
+    // ═══════════════════════════════════════════════════════════════════════════
+    function showCacheView(cache) {
+      const statusEl = document.getElementById('cache-status');
+      const items = [];
+      if (cache.has_groups) items.push('✓ Table groupings (Gemini output)');
+      if (cache.has_agents) items.push('✓ Agent configurations (system prompts)');
+      statusEl.innerHTML = `<div class="font-medium mb-1" style="color:var(--green)">Found in cache:</div>` +
+        items.map(i => `<div style="color:var(--muted)">${i}</div>`).join('');
+
+      document.getElementById('opt-rebuild-agents').style.display =
+        cache.has_groups ? '' : 'none';
+
+      showView('view-cache');
+    }
+
+    document.getElementById('btn-cache-continue').addEventListener('click', () => {
+      const val = document.querySelector('input[name="cache-opt"]:checked').value;
+      app.setupOptions = {
+        refresh_groups: val === 'all',
+        refresh_agents: val === 'all' || val === 'agents',
+      };
+      startSetup();
+    });
+
+    document.getElementById('btn-cache-back').addEventListener('click', () => showView('view-credentials'));
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // VIEW 3 — SETUP PROGRESS  (phase 1: 3 stages)
+    // ═══════════════════════════════════════════════════════════════════════════
+    const SETUP_STAGES = [
+      { id: 'connect', label: 'Connecting to database', icon: '⚡' },
+      { id: 'schema', label: 'Discovering schema', icon: '🗂️' },
+      { id: 'grouping', label: 'Grouping tables by domain', icon: '🧩' },
+    ];
+    const SETUP_STAGE_ORDER = SETUP_STAGES.map(s => s.id);
+
+    function buildStageRows() {
+      const container = document.getElementById('stages-container');
+      container.innerHTML = '';
+      SETUP_STAGES.forEach(s => {
+        container.insertAdjacentHTML('beforeend', `
+      <div class="stage-row" id="stage-${s.id}">
+        <div class="stage-icon pending" id="icon-${s.id}">
+          <span id="icon-sym-${s.id}" style="font-size:13px">—</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-medium text-sm" id="label-${s.id}" style="color:var(--muted)">${s.label}</span>
+            <span id="cache-badge-${s.id}" class="tag tag-amber hidden">cached</span>
+          </div>
+          <div class="text-xs mt-0.5 hidden" id="desc-${s.id}" style="color:var(--muted)"></div>
+          <div class="text-xs mt-1 hidden font-medium" id="detail-${s.id}" style="color:var(--text)"></div>
+        </div>
+      </div>
+    `);
+      });
+    }
+
+    function setStageActive(stageId, description) {
+      const iconEl = document.getElementById(`icon-${stageId}`);
+      const symEl = document.getElementById(`icon-sym-${stageId}`);
+      const labelEl = document.getElementById(`label-${stageId}`);
+      const descEl = document.getElementById(`desc-${stageId}`);
+
+      iconEl.className = 'stage-icon active';
+      if (symEl) symEl.outerHTML = `<div class="spinner" id="icon-sym-${stageId}"></div>`;
+      labelEl.style.color = 'var(--text)';
+
+      if (description) {
+        descEl.textContent = description;
+        descEl.classList.remove('hidden');
+      }
+
+      const idx = SETUP_STAGE_ORDER.indexOf(stageId);
+      if (idx >= 0) {
+        document.getElementById('progress-fill').style.width =
+          Math.round((idx / SETUP_STAGES.length) * 100) + '%';
+      }
+    }
+
+    function setStageDown(stageId, detail, fromCache) {
+      const iconEl = document.getElementById(`icon-${stageId}`);
+      const symEl = document.getElementById(`icon-sym-${stageId}`);
+      const detailEl = document.getElementById(`detail-${stageId}`);
+      const badgeEl = document.getElementById(`cache-badge-${stageId}`);
+
+      iconEl.className = 'stage-icon done';
+      if (symEl) {
+        const span = document.createElement('span');
+        span.textContent = '✓'; span.style.fontSize = '13px';
+        symEl.replaceWith(span);
+      }
+
+      if (detail) {
+        detailEl.textContent = detail;
+        detailEl.classList.remove('hidden');
+      }
+      if (fromCache && badgeEl) badgeEl.classList.remove('hidden');
+
+      const idx = SETUP_STAGE_ORDER.indexOf(stageId);
+      if (idx >= 0) {
+        document.getElementById('progress-fill').style.width =
+          Math.round(((idx + 1) / SETUP_STAGES.length) * 100) + '%';
+      }
+    }
+
+    function setStageError(stageId) {
+      const iconEl = document.getElementById(`icon-${stageId}`);
+      if (!iconEl) return;
+      iconEl.className = 'stage-icon error';
+      const symEl = document.getElementById(`icon-sym-${stageId}`);
+      if (symEl) {
+        const span = document.createElement('span');
+        span.textContent = '✕'; span.style.fontSize = '13px';
+        symEl.replaceWith(span);
+      }
+    }
+
+    function startSetup() {
+      buildStageRows();
+      document.getElementById('progress-fill').style.width = '0%';
+      document.getElementById('setup-error').classList.add('hidden');
+      document.getElementById('setup-heading').textContent = 'Setting up your database';
+      document.getElementById('setup-subheading').textContent = 'This may take a moment on the first run.';
+      showView('view-setup');
+
+      readSSE('api/setup', 'POST', { refresh_groups: app.setupOptions.refresh_groups }, handleSetupEvent)
+        .catch(() => {
+          document.getElementById('setup-error').textContent = 'Connection lost during setup.';
+          document.getElementById('setup-error').classList.remove('hidden');
+        });
+    }
+
+    function handleSetupEvent(evt) {
+      if (evt.type === 'stage_start') {
+        setStageActive(evt.stage, evt.description);
+      } else if (evt.type === 'stage_done') {
+        setStageDown(evt.stage, evt.detail, evt.from_cache);
+      } else if (evt.type === 'grouping_complete') {
+        document.getElementById('progress-fill').style.width = '100%';
+        app.groups = evt.groups || [];
+        setTimeout(() => showReviewView(), 500);
+      } else if (evt.type === 'error') {
+        const activeStage = SETUP_STAGES.find(s => {
+          const el = document.getElementById(`icon-${s.id}`);
+          return el && el.classList.contains('active');
+        });
+        if (activeStage) setStageError(activeStage.id);
+        const errEl = document.getElementById('setup-error');
+        errEl.textContent = evt.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // VIEW 4 — REVIEW GROUPS
+    // ═══════════════════════════════════════════════════════════════════════════
+    function showReviewView() {
+      const grid = document.getElementById('review-groups-grid');
+      grid.innerHTML = '';
+      document.getElementById('review-group-count').textContent = app.groups.length;
+
+      // Reset finalize state
+      document.getElementById('finalize-idle').classList.remove('hidden');
+      document.getElementById('finalize-progress').classList.add('hidden');
+      document.getElementById('finalize-progress').classList.remove('flex');
+      document.getElementById('finalize-error').classList.add('hidden');
+      document.getElementById('btn-build-agents').disabled = false;
+
+      app.groups.forEach(group => {
+        const card = document.createElement('div');
+        card.className = 'card overflow-hidden';
+
+        const tableChips = group.tables.map(tname =>
+          `<span class="review-table-chip">${escapeHtml(tname)}</span>`
+        ).join('');
+
+        card.innerHTML = `
+      <div class="px-4 py-3 flex items-start justify-between gap-3" style="border-bottom:1px solid var(--border);background:var(--surface2)">
+        <div class="min-w-0">
+          <div class="font-semibold text-sm">${escapeHtml(group.group_name)}</div>
+          <div class="text-xs mt-0.5" style="color:var(--muted)">${escapeHtml(group.description || '')}</div>
+        </div>
+        <span class="tag tag-blue flex-shrink-0 mt-0.5">${group.tables.length} table${group.tables.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="px-4 py-3 flex flex-wrap gap-2">${tableChips}</div>
+    `;
+        grid.appendChild(card);
+      });
+
+      showView('view-review');
+    }
+
+    document.getElementById('btn-build-agents').addEventListener('click', async () => {
+      if (DEMO) { await demoFinalize(); return; }
+      // Collect table comments
+      const tableComments = {};
+      document.querySelectorAll('.review-comment').forEach(el => {
+        const val = el.value.trim();
+        if (val) tableComments[el.dataset.table] = val;
+      });
+
+      // Update UI to "building" state
+      document.getElementById('finalize-idle').classList.add('hidden');
+      document.getElementById('finalize-error').classList.add('hidden');
+      const progEl = document.getElementById('finalize-progress');
+      progEl.classList.remove('hidden');
+      progEl.classList.add('flex');
+      document.getElementById('btn-build-agents').disabled = true;
+      document.getElementById('finalize-stage-label').textContent = 'Starting…';
+      document.getElementById('finalize-stage-detail').textContent = '';
+
+      try {
+        await readSSE('api/finalize', 'POST', {
+          refresh_agents: app.setupOptions.refresh_agents,
+          table_comments: tableComments,
+        }, handleFinalizeEvent);
+      } catch {
+        showFinalizeError('Connection lost while building agents.');
+      }
+    });
+
+    function handleFinalizeEvent(evt) {
+      if (evt.type === 'stage_start') {
+        document.getElementById('finalize-stage-label').textContent = evt.label;
+        document.getElementById('finalize-stage-detail').textContent = evt.description || '';
+      } else if (evt.type === 'stage_done') {
+        document.getElementById('finalize-stage-detail').textContent = evt.detail || '';
+      } else if (evt.type === 'setup_complete') {
+        transitionToChat(evt.agent_count);
+      } else if (evt.type === 'error') {
+        showFinalizeError(evt.message);
+      }
+    }
+
+    function showFinalizeError(msg) {
+      document.getElementById('finalize-progress').classList.add('hidden');
+      document.getElementById('finalize-progress').classList.remove('flex');
+      document.getElementById('finalize-idle').classList.add('hidden');
+      const errEl = document.getElementById('finalize-error');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+      document.getElementById('btn-build-agents').disabled = false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // VIEW 5 — CHAT
+    // ═══════════════════════════════════════════════════════════════════════════
+    async function transitionToChat(agentCount) {
+      document.getElementById('header-db-name').textContent = app.creds.dbname;
+      document.getElementById('header-db-info').textContent = `${app.creds.host}:${app.creds.port}`;
+
+      try {
+        const r = await fetch('api/agents');
+        const data = await r.json();
+        renderAgentsSidebar(data.agents);
+        document.getElementById('header-agent-count').textContent =
+          `${data.agents.length} agent${data.agents.length !== 1 ? 's' : ''}`;
+      } catch { }
+
+      // Clear any previous chat
+      document.getElementById('chat-messages').innerHTML = '';
+      document.getElementById('last-response-time').textContent = '';
+
+      showView('view-chat');
+
+      addBotMessage(
+        `Connected to **${app.creds.dbname}**. Ask me anything about your data in plain English — I'll route your question to the right domain agent and give you a clear answer.\n\nDomain agents are listed in the panel on the right.`
+      );
+    }
+
+    // ── Sidebar ───────────────────────────────────────────────────────────────────
+    function renderAgentsSidebar(agents) {
+      const list = document.getElementById('agents-list');
+      list.innerHTML = '';
+      agents.forEach(agent => {
+        const tables = agent.tables.map(t =>
+          `<span class="tag tag-muted mr-1 mb-1">${escapeHtml(t)}</span>`
+        ).join('');
+        const card = document.createElement('div');
+        card.className = 'agent-card';
+        card.dataset.agentName = agent.name;
+
+        card.innerHTML = `
+      <div class="agent-card-header" onclick="toggleAgentCard(this)">
+        <div>
+          <div class="font-medium text-sm">${escapeHtml(agent.display_name)}</div>
+          <div class="text-xs mt-0.5" style="color:var(--muted)">${agent.tables.length} table${agent.tables.length !== 1 ? 's' : ''}</div>
+        </div>
+        <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="agent-card-body hidden">
+        <div class="flex flex-wrap mt-1">${tables}</div>
+        <div class="text-xs mt-2" style="color:var(--muted)">${escapeHtml(agent.description || '')}</div>
+        <button
+          class="mt-3 flex items-center gap-1.5 text-xs transition-colors"
+          style="color:var(--accent);background:none;border:none;cursor:pointer;font-family:inherit;padding:0"
+          onclick="event.stopPropagation(); openPromptModal('${escapeHtml(agent.display_name)}', agentInstructions[${JSON.stringify(agent.name)}])"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          View System Prompt
+        </button>
+      </div>
+    `;
+        list.appendChild(card);
+      });
+
+      // Store instructions for modal access
+      window.agentInstructions = {};
+      agents.forEach(a => { window.agentInstructions[a.name] = a.instruction; });
+    }
+
+    function toggleAgentCard(header) {
+      const body = header.nextElementSibling;
+      const chevron = header.querySelector('.chevron');
+      body.classList.toggle('hidden');
+      chevron.classList.toggle('open');
+    }
+
+    // ── Prompt modal ──────────────────────────────────────────────────────────────
+    function openPromptModal(displayName, instruction) {
+      document.getElementById('modal-agent-name').textContent = displayName;
+      document.getElementById('modal-prompt-text').textContent = instruction || '';
+      document.getElementById('prompt-modal').classList.add('open');
+    }
+    function closePromptModal() {
+      document.getElementById('prompt-modal').classList.remove('open');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePromptModal(); });
+
+    // ── Chat messaging ────────────────────────────────────────────────────────────
+    function addUserMessage(text) {
+      document.getElementById('chat-messages').insertAdjacentHTML('beforeend', `
+    <div class="msg user">
+      <div class="msg-avatar">👤</div>
+      <div class="msg-bubble">${escapeHtml(text)}</div>
+    </div>
+  `);
+      scrollChat();
+    }
+
+    function addBotMessage(markdown) {
+      const id = 'msg-' + Date.now();
+      document.getElementById('chat-messages').insertAdjacentHTML('beforeend', `
+    <div class="msg bot" id="${id}">
+      <div class="msg-avatar">🤖</div>
+      <div style="max-width:78%;min-width:0">
+        <div id="${id}-pills" class="flex flex-wrap mb-1"></div>
+        <div class="msg-bubble" id="${id}-bubble">${marked.parse(markdown)}</div>
+        <div class="text-xs mt-1" id="${id}-meta" style="color:var(--muted)"></div>
+      </div>
+    </div>
+  `);
+      scrollChat();
+      return id;
+    }
+
+    function startStreamingBotMessage() {
+      const id = 'msg-' + Date.now();
+      document.getElementById('chat-messages').insertAdjacentHTML('beforeend', `
+    <div class="msg bot" id="${id}">
+      <div class="msg-avatar">🤖</div>
+      <div style="max-width:78%;min-width:0">
+        <div id="${id}-pills" class="flex flex-wrap mb-1"></div>
+        <div class="msg-bubble cursor" id="${id}-bubble"></div>
+        <div class="text-xs mt-1" id="${id}-meta" style="color:var(--muted)"></div>
+      </div>
+    </div>
+  `);
+      scrollChat();
+      app.currentBotMsg = { id, accumulated: '', agentTexts: {}, agentHasStreamed: {} };
+      return id;
+    }
+
+    // Ensure a pill+response-panel exists for this agent in this message
+    function ensureAgentPill(msgId, agentName, displayName) {
+      const pillsEl = document.getElementById(`${msgId}-pills`);
+      if (!pillsEl || pillsEl.querySelector(`[data-agent="${agentName}"]`)) return;
+
+      pillsEl.insertAdjacentHTML('beforeend', `
+    <div class="agent-pill-group" data-agent="${agentName}">
+      <button
+        class="agent-pill"
+        data-msg="${msgId}"
+        data-agent="${agentName}"
+        onclick="toggleAgentResponse(this)"
+        title="Click to see this agent's raw response"
+      >
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        ${escapeHtml(displayName)}
+        <svg class="pill-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="agent-response" id="agent-resp-${msgId}-${agentName}"></div>
+    </div>
+  `);
+      scrollChat();
+    }
+
+    function toggleAgentResponse(btn) {
+      btn.classList.toggle('expanded');
+      const resp = document.getElementById(`agent-resp-${btn.dataset.msg}-${btn.dataset.agent}`);
+      if (resp) resp.classList.toggle('open');
+      scrollChat();
+    }
+
+    function appendAgentText(msgId, agentName, displayName, text) {
+      ensureAgentPill(msgId, agentName, displayName);
+      if (!app.currentBotMsg) return;
+      app.currentBotMsg.agentTexts[agentName] = (app.currentBotMsg.agentTexts[agentName] || '') + text;
+      const resp = document.getElementById(`agent-resp-${msgId}-${agentName}`);
+      if (resp) resp.textContent = app.currentBotMsg.agentTexts[agentName];
+    }
+
+    function appendStreamChunk(msgId, text) {
+      if (!app.currentBotMsg) return;
+      app.currentBotMsg.accumulated += text;
+      const bubble = document.getElementById(`${msgId}-bubble`);
+      if (bubble) {
+        bubble.textContent = app.currentBotMsg.accumulated;
+        scrollChat();
+      }
+    }
+
+    function finaliseStreamMessage(msgId, elapsedMs) {
+      const bubble = document.getElementById(`${msgId}-bubble`);
+      if (bubble && app.currentBotMsg) {
+        bubble.classList.remove('cursor');
+        bubble.innerHTML = marked.parse(app.currentBotMsg.accumulated || '');
+      }
+      if (elapsedMs !== undefined) {
+        const meta = document.getElementById(`${msgId}-meta`);
+        if (meta) meta.textContent = `⏱ ${(elapsedMs / 1000).toFixed(1)}s`;
+        document.getElementById('last-response-time').textContent =
+          `Last: ${(elapsedMs / 1000).toFixed(1)}s`;
+      }
+      app.currentBotMsg = null;
+      scrollChat();
+    }
+
+    function scrollChat() {
+      const el = document.getElementById('chat-messages');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    // ── Send message ──────────────────────────────────────────────────────────────
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text || app.isStreaming) return;
+
+      input.value = '';
+      input.style.height = 'auto';
+      app.isStreaming = true;
+      document.getElementById('btn-send').disabled = true;
+
+      addUserMessage(text);
+      const msgId = startStreamingBotMessage();
+
+      await readSSE('api/chat', 'POST', { message: text }, evt => {
+        if (evt.type === 'agent_call') {
+          ensureAgentPill(msgId, evt.agent_name, evt.display_name);
+        } else if (evt.type === 'agent_text') {
+          appendAgentText(msgId, evt.agent_name, evt.display_name, evt.text);
+        } else if (evt.type === 'text_chunk') {
+          appendStreamChunk(msgId, evt.text);
+        } else if (evt.type === 'done') {
+          finaliseStreamMessage(msgId, evt.elapsed_ms);
+        } else if (evt.type === 'error') {
+          finaliseStreamMessage(msgId);
+          const bubble = document.getElementById(`${msgId}-bubble`);
+          if (bubble) bubble.innerHTML = `<span style="color:var(--red)">Error: ${escapeHtml(evt.message)}</span>`;
+        }
+      }).catch(() => finaliseStreamMessage(msgId));
+
+      app.isStreaming = false;
+      document.getElementById('btn-send').disabled = false;
+      input.focus();
+    }
+
+    document.getElementById('btn-send').addEventListener('click', sendMessage);
+
+    document.getElementById('chat-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    document.getElementById('chat-input').addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+    });
+
+    // ── New chat ──────────────────────────────────────────────────────────────────
+    document.getElementById('btn-new-chat').addEventListener('click', async () => {
+      if (app.isStreaming) return;
+      const r = await fetch('api/chat/new', { method: 'POST' });
+      if (r.ok) {
+        document.getElementById('chat-messages').innerHTML = '';
+        document.getElementById('last-response-time').textContent = '';
+        addBotMessage(`New session started. Ask me anything about **${app.creds.dbname}**.`);
+      }
+    });
+
+    // ── Disconnect ────────────────────────────────────────────────────────────────
+    document.getElementById('btn-disconnect').addEventListener('click', async () => {
+      if (DEMO) { showView('view-credentials'); return; }
+      await fetch('api/reset', { method: 'DELETE' });
+      document.getElementById('chat-messages').innerHTML = '';
+      document.getElementById('agents-list').innerHTML = '';
+      document.getElementById('last-response-time').textContent = '';
+      app.groups = [];
+      showView('view-credentials');
+    });
+
+    // ── Utility ───────────────────────────────────────────────────────────────────
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // DEMO MODE
+    // ═══════════════════════════════════════════════════════════════════════════
+    let DEMO_GITHUB_URL = '';
+
+    const DEMO_GROUPS = [
+      { group_name: "Film Definitions", description: "Core film catalog, classifications, and language data", tables: ["film", "language", "film_category", "category", "film_actor"] },
+      { group_name: "Actor and Film Catalog Views", description: "Precomputed views for browsing actors and film details", tables: ["actor", "actor_info", "film_list"] },
+      { group_name: "Geographic Locations", description: "Country, city, and address reference data", tables: ["country", "city", "address"] },
+      { group_name: "Store and Staff Management", description: "Store locations and employee records", tables: ["store", "staff", "staff_list"] },
+      { group_name: "Customer Management", description: "Customer accounts, contacts, and list view", tables: ["customer", "customer_list"] },
+      { group_name: "Inventory and Rental Transactions", description: "Film copy inventory and rental activity", tables: ["inventory", "rental"] },
+      { group_name: "Payment Transactions Part 1", description: "Payment records for January through March 2022", tables: ["payment_p2022_01", "payment_p2022_02", "payment_p2022_03"] },
+      { group_name: "Payment Transactions Part 2", description: "Payment records for April through June 2022", tables: ["payment_p2022_04", "payment_p2022_05", "payment_p2022_06"] },
+      { group_name: "Sales Performance Reporting", description: "Aggregated sales views for reporting and business analysis", tables: ["sales_by_film_category", "sales_by_store", "nicer_but_slower_film_list"] },
+    ];
+
+    const DEMO_AGENTS = DEMO_GROUPS.map(g => ({
+      name: g.group_name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+      display_name: g.group_name,
+      description: g.description,
+      tables: g.tables,
+      instruction: `You are a specialized database agent for the "${g.group_name}" domain.\nTables in scope: ${g.tables.join(', ')}\n\nUse the safe_execute_query tool. Answer with SELECT queries only.`,
+    }));
+
+    const DEMO_CHAT = {
+      userMessage: "Show the top 10 customers who generated the highest revenue along with their total payment amount.",
+      agentCalls: [
+        { agent_name: "payment_transactions_part_1", display_name: "Payment Transactions Part 1" },
+        { agent_name: "customer_management", display_name: "Customer Management" },
+      ],
+      agentTexts: {
+        payment_transactions_part_1:
+          `Querying payment partition tables for total revenue per customer.\n\nSQL:\nSELECT\n    customer_id,\n    SUM(amount) AS total_payment_amount\nFROM payment\nGROUP BY customer_id\nORDER BY total_payment_amount DESC\nLIMIT 10\n\nTop customer IDs: 526, 148, 144, 178, 551, 455, 488, 489, 236, 181\nAmounts range from $174.66 – $216.54.`,
+        customer_management:
+          `Looking up customer names for IDs 526, 148, 144, 178, 551, 455, 488, 489, 236, 181.\n\nSQL:\nSELECT first_name, last_name, customer_id\nFROM customer\nWHERE customer_id IN (526,148,144,178,551,455,488,489,236,181)\n\nReturned 10 customer records.`,
+      },
+      botResponse: `Here are the top 10 customers by total revenue:\n\n| Rank | Customer | ID | Total Paid |\n|------|----------|----|------------|\n| 1 | **CLARA SHAW** | 148 | $216.54 |\n| 2 | **RHONDA KENNEDY** | 526 | $211.55 |\n| 3 | **ELEANOR HUNT** | 144 | $195.58 |\n| 4 | **MARION SNYDER** | 178 | $194.61 |\n| 5 | **ANA BRADLEY** | 551 | $194.61 |\n| 6 | **CLARA GRAHAM** | 455 | $188.62 |\n| 7 | **TOMMY COLLADO** | 488 | $177.60 |\n| 8 | **TIFFANY JORDAN** | 489 | $175.61 |\n| 9 | **WESLEY BULL** | 236 | $175.58 |\n| 10 | **KARL SEAL** | 181 | $174.66 |\n\n**SQL used:**\n\`\`\`sql\nSELECT\n    c.first_name || \' \' || c.last_name AS customer_name,\n    c.customer_id,\n    SUM(p.amount) AS total_payment_amount\nFROM payment p\nJOIN customer c ON c.customer_id = p.customer_id\nGROUP BY c.customer_id, c.first_name, c.last_name\nORDER BY total_payment_amount DESC\nLIMIT 10;\n\`\`\``,
+      elapsedMs: 4312,
+    };
+
+    function demoSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function initDemoMode() {
+      document.getElementById('demo-bar').style.display = 'block';
+      // Wire GitHub link only if a URL was provided
+      const ghLink = document.getElementById('demo-github-link');
+      if (DEMO_GITHUB_URL) {
+        ghLink.href = DEMO_GITHUB_URL;
+      } else {
+        ghLink.style.display = 'none';
+      }
+
+      // Pre-fill and lock credential inputs
+      const presets = { 'db-host': 'localhost', 'db-port': '5432', 'db-name': 'myDatabase', 'db-user': 'postgres', 'db-pass': 'postgres' };
+      for (const [id, val] of Object.entries(presets)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.value = val;
+        el.disabled = true;
+      }
+    }
+
+    async function demoConnect() {
+      const btn = document.getElementById('btn-connect');
+      btn.disabled = true;
+      btn.innerHTML = `<div class="spinner"></div> Connecting…`;
+      await demoSleep(1400);
+      btn.disabled = false;
+      btn.textContent = 'Connect to database';
+      app.creds = { host: 'localhost', port: 5432, dbname: 'myDatabase', user: 'postgres', password: 'postgres' };
+      await demoSetup();
+    }
+
+    async function demoSetup() {
+      buildStageRows();
+      document.getElementById('progress-fill').style.width = '0%';
+      document.getElementById('setup-error').classList.add('hidden');
+      document.getElementById('setup-heading').textContent = 'Setting up your database';
+      document.getElementById('setup-subheading').textContent = 'This may take a moment on the first run.';
+      showView('view-setup');
+
+      await demoSleep(300);
+      setStageActive('connect', 'Establishing a read-only connection to your PostgreSQL database.');
+      await demoSleep(900);
+      setStageDown('connect', 'myDatabase @ localhost:5432', false);
+
+      await demoSleep(350);
+      setStageActive('schema', 'Fetching tables, views, columns, foreign keys, and sample values from the public schema.');
+      await demoSleep(1100);
+      setStageDown('schema', '15 tables · 7 views discovered', false);
+
+      await demoSleep(350);
+      setStageActive('grouping', 'Loading previously generated table groupings from cache.');
+      await demoSleep(800);
+      setStageDown('grouping', `${DEMO_GROUPS.length} domain groups loaded from cache`, true);
+
+      document.getElementById('progress-fill').style.width = '100%';
+      app.groups = DEMO_GROUPS;
+      await demoSleep(500);
+      demoBuildReviewView();
+    }
+
+    function demoBuildReviewView() {
+      showReviewView();
+    }
+
+    async function demoFinalize() {
+      document.getElementById('finalize-idle').classList.add('hidden');
+      document.getElementById('finalize-error').classList.add('hidden');
+      const progEl = document.getElementById('finalize-progress');
+      progEl.classList.remove('hidden');
+      progEl.classList.add('flex');
+      document.getElementById('btn-build-agents').disabled = true;
+      document.getElementById('finalize-stage-label').textContent = 'Starting…';
+      document.getElementById('finalize-stage-detail').textContent = '';
+
+      await demoSleep(700);
+      document.getElementById('finalize-stage-label').textContent = 'Building specialized agents';
+      document.getElementById('finalize-stage-detail').textContent = 'Creating one AI agent per domain group, each with a tailored system prompt.';
+      await demoSleep(1300);
+      document.getElementById('finalize-stage-label').textContent = 'Initialising orchestrator';
+      document.getElementById('finalize-stage-detail').textContent = 'Wiring all domain agents into the master orchestrator.';
+      await demoSleep(1100);
+      document.getElementById('finalize-stage-detail').textContent = 'Orchestrator ready · session demo0001…';
+      await demoSleep(500);
+      await demoTransitionToChat();
+    }
+
+    async function demoTransitionToChat() {
+      document.getElementById('header-db-name').textContent = 'myDatabase';
+      document.getElementById('header-db-info').textContent = 'localhost:5432';
+      document.getElementById('header-agent-count').textContent = `${DEMO_AGENTS.length} agents`;
+
+      renderAgentsSidebar(DEMO_AGENTS);
+      document.getElementById('chat-messages').innerHTML = '';
+      document.getElementById('last-response-time').textContent = '';
+      showView('view-chat');
+
+      // Replace live input with the demo notice (which has a real hyperlink)
+      document.getElementById('live-chat-input').style.display = 'none';
+      document.getElementById('live-chat-hint').style.display = 'none';
+      const notice = document.getElementById('demo-chat-notice');
+      const ghLink = document.getElementById('demo-chat-link');
+      if (DEMO_GITHUB_URL) {
+        ghLink.href = DEMO_GITHUB_URL;
+      } else {
+        ghLink.style.display = 'none';
+      }
+      notice.classList.remove('hidden');
+      document.getElementById('btn-new-chat').disabled = true;
+
+      addBotMessage(
+        `Connected to **myDatabase**. Ask me anything about your data in plain English — I'll route your question to the right domain agent and give you a clear answer.\n\nDomain agents are listed in the panel on the right.`
+      );
+
+      await demoSleep(800);
+
+      // Show the demo conversation
+      addUserMessage(DEMO_CHAT.userMessage);
+      const msgId = startStreamingBotMessage();
+
+      await demoSleep(600);
+      for (const agent of DEMO_CHAT.agentCalls) {
+        ensureAgentPill(msgId, agent.agent_name, agent.display_name);
+        await demoSleep(350);
+      }
+
+      for (const [agentName, text] of Object.entries(DEMO_CHAT.agentTexts)) {
+        if (app.currentBotMsg) app.currentBotMsg.agentTexts[agentName] = text;
+        const respEl = document.getElementById(`agent-resp-${msgId}-${agentName}`);
+        if (respEl) respEl.textContent = text;
+      }
+
+      await demoSleep(700);
+      const chars = DEMO_CHAT.botResponse.split('');
+      for (let i = 0; i < chars.length; i += 10) {
+        appendStreamChunk(msgId, chars.slice(i, i + 10).join(''));
+        await demoSleep(10);
+      }
+      finaliseStreamMessage(msgId, DEMO_CHAT.elapsedMs);
+    }
+
+    // ── Bootstrap: check server config on load ────────────────────────────────────
+    ; (async () => {
+      try {
+        const r = await fetch('api/config');
+        const cfg = await r.json();
+        DEMO_GITHUB_URL = cfg.github_url || '';
+        if (cfg.demo_mode === true) {
+          DEMO = true;
+          initDemoMode();
+        }
+      } catch { /* server not reachable — silently stay in normal mode */ }
+    })();
+  </script>
+</body>
+
+</html>

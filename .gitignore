@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Environment — never commit credentials
+.env
+
+# Cache — generated at runtime, excluded except the directory marker
+cache/*.json
+cache/*.txt
+
+# Schema exports
+cache/schema_*.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

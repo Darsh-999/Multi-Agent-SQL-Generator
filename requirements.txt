@@ -1,0 +1,7 @@
+google-adk
+psycopg2-binary
+sqlparse
+python-dotenv
+google-genai
+fastapi
+uvicorn[standard]
